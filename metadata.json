@@ -1,0 +1,6 @@
+{
+  "name": "MediStock",
+  "description": "City-scale pharmacy inventory, procurement, billing, and medicine reservation platform with FEFO batch control and prescription verification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

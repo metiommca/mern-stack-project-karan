@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auth &amp; Partner Onboarding — MediStock</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="44f36f85c2ff3a8a===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#146C43',
+        'on-success': '#FFFFFF',
+        'success-container': '#D1F2E1',
+        'on-success-container': '#0B462B',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFE8C2',
+        'on-warning-container': '#613800',
+        'light-primary': '#932C17',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#B4432C',
+        'light-on-primary-container': '#FFE2DC',
+        'light-secondary': '#1A6871',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#A8EEF8',
+        'light-on-secondary-container': '#236E77',
+        'light-tertiary': '#005869',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#007288',
+        'light-on-tertiary-container': '#C1EFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9F6',
+        'light-on-background': '#1A1C1A',
+        'light-surface': '#FAF9F6',
+        'light-surface-dim': '#DBDAD7',
+        'light-surface-bright': '#FAF9F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F1',
+        'light-surface-container': '#EFEEEB',
+        'light-surface-container-high': '#E9E8E5',
+        'light-surface-container-highest': '#E3E2E0',
+        'light-on-surface': '#1A1C1A',
+        'light-surface-variant': '#FCDBD5',
+        'light-on-surface-variant': '#58423D',
+        'light-outline': '#8B716C',
+        'light-outline-variant': '#DFC0B9',
+        'light-inverse-surface': '#2F312F',
+        'light-inverse-on-surface': '#F1F1EE',
+        'light-inverse-primary': '#FFB4A4',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB4A4',
+        'dark-on-primary': '#640D00',
+        'dark-primary-container': '#B4432C',
+        'dark-on-primary-container': '#FFE2DC',
+        'dark-secondary': '#8DD2DC',
+        'dark-on-secondary': '#00363C',
+        'dark-secondary-container': '#005C64',
+        'dark-on-secondary-container': '#8CD1DB',
+        'dark-tertiary': '#80D2EB',
+        'dark-on-tertiary': '#003641',
+        'dark-tertiary-container': '#007288',
+        'dark-on-tertiary-container': '#C1EFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121412',
+        'dark-on-background': '#E3E2E0',
+        'dark-surface': '#121412',
+        'dark-surface-dim': '#121412',
+        'dark-surface-bright': '#383938',
+        'dark-surface-container-lowest': '#0D0F0D',
+        'dark-surface-container-low': '#1A1C1A',
+        'dark-surface-container': '#1F201E',
+        'dark-surface-container-high': '#292A29',
+        'dark-surface-container-highest': '#343533',
+        'dark-on-surface': '#E3E2E0',
+        'dark-surface-variant': '#58423D',
+        'dark-on-surface-variant': '#DFC0B9',
+        'dark-outline': '#A68A85',
+        'dark-outline-variant': '#58423D',
+        'dark-inverse-surface': '#E3E2E0',
+        'dark-inverse-on-surface': '#2F312F',
+        'dark-inverse-primary': '#A73923',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Source Sans 3"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fira Code"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&amp;family=Source+Sans+3:wght@400;600&amp;family=Fira+Code:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Minimal Auth Header -->
+    <header class="border-b border-light-surface-container-high px-gutter-lg py-gutter-md flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">medication</span>
+        </div>
+        <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">MediStock</span>
+      </div>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">Pune Pilot · Tenant Onboarding</span>
+    </header>
+
+    <main class="flex-1 max-w-[1120px] w-full mx-auto px-gutter-lg py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+      <!-- Left 5 cols: Sign In Card -->
+      <section class="lg:col-span-5 bg-light-surface-container-lowest rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Sign in to MediStock</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Role-scoped access for store owners, pharmacists, patients, wholesalers, and admins.</p>
+        </div>
+
+        <form class="flex flex-col gap-gutter-md">
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-light-on-surface" data-design-text-token="label-sm">Verified email or phone</span>
+            <input type="text" placeholder="asha@ashamedical.in" class="w-full px-4 py-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </label>
+
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-body text-label-sm text-light-on-surface" data-design-text-token="label-sm">Password</span>
+              <a href="#reset" class="font-body text-label-sm text-light-primary hover:underline">Reset credentials</a>
+            </div>
+            <input type="password" value="••••••••••••" class="w-full px-4 py-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </label>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+            <span data-design-text-token="label-lg">Sign in to portal</span>
+          </button>
+        </form>
+
+        <div class="bg-light-surface-container-low rounded-md p-3 flex items-start gap-gutter-sm">
+          <span class="material-symbols-outlined text-light-secondary text-[18px] shrink-0" aria-hidden="true">security</span>
+          <p class="font-body text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Admin accounts require MFA; pending partners cannot transact until license review passes.</p>
+        </div>
+      </section>
+
+      <!-- Right 7 cols: Partner Eligibility Onboarding & Verification Status -->
+      <section class="lg:col-span-7 bg-light-surface-container-lowest rounded-lg p-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Partner eligibility &amp; license submission</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Submit pharmacy or wholesaler registration documents for platform review.</p>
+          </div>
+          <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-body text-label-sm shrink-0 whitespace-nowrap">
+            <span data-design-text-token="label-sm">Pending review</span>
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-light-on-surface" data-design-text-token="label-sm">Partner type</span>
+            <select class="w-full px-4 py-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <option>Medical Store (Retail Pharmacy)</option>
+              <option>Licensed Wholesaler</option>
+            </select>
+          </label>
+
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-light-on-surface" data-design-text-token="label-sm">Launch city area</span>
+            <select class="w-full px-4 py-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <option>Pune · Kothrud</option>
+              <option>Pune · Shivajinagar</option>
+              <option>Pune · Baner</option>
+            </select>
+          </label>
+
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-light-on-surface" data-design-text-token="label-sm">Organization name</span>
+            <input type="text" value="Asha Medical &amp; Chemists" class="w-full px-4 py-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </label>
+
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-light-on-surface" data-design-text-token="label-sm">Drug license number</span>
+            <input type="text" value="MH-PN2-204918" class="w-full px-4 py-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </label>
+        </div>
+
+        <!-- Private Document Upload Box -->
+        <div class="border border-dashed border-light-outline rounded-lg p-gutter-md bg-light-surface-container-low flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-secondary text-[24px]" aria-hidden="true">upload_file</span>
+            <div>
+              <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Drug_License_2026.pdf</p>
+              <p class="font-body text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Private encrypted storage · Malware scan passed</p>
+            </div>
+          </div>
+          <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="px-4 py-2 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high shrink-0">
+            <span data-design-text-token="label-lg">Replace file</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-gutter-md pt-2 border-t border-light-surface-container">
+          <p class="font-body text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">One-time store license: ₹4,500 (manual record after approval)</p>
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="px-6 py-2.5 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-lg hover:opacity-90 shrink-0">
+            <span data-design-text-token="label-lg">Submit for review</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>

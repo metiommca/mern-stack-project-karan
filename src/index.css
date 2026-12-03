@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --color-success: #146C43;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #D1F2E1;
+  --color-on-success-container: #0B462B;
+
+  --color-warning: #9A5B00;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FFE8C2;
+  --color-on-warning-container: #613800;
+
+  --color-primary: #932C17;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #B4432C;
+  --color-on-primary-container: #FFE2DC;
+
+  --color-secondary: #1A6871;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #A8EEF8;
+  --color-on-secondary-container: #236E77;
+
+  --color-tertiary: #005869;
+  --color-on-tertiary: #FFFFFF;
+  --color-tertiary-container: #007288;
+  --color-on-tertiary-container: #C1EFFF;
+
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #93000A;
+
+  --color-background: #FAF9F6;
+  --color-on-background: #1A1C1A;
+  --color-surface: #FAF9F6;
+  --color-surface-dim: #DBDAD7;
+  --color-surface-bright: #FAF9F6;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F4F3F1;
+  --color-surface-container: #EFEEEB;
+  --color-surface-container-high: #E9E8E5;
+  --color-surface-container-highest: #E3E2E0;
+  --color-on-surface: #1A1C1A;
+  --color-surface-variant: #FCDBD5;
+  --color-on-surface-variant: #58423D;
+  --color-outline: #8B716C;
+  --color-outline-variant: #DFC0B9;
+
+  --font-display: "Instrument Sans", sans-serif;
+  --font-headline: "Instrument Sans", sans-serif;
+  --font-title: "Instrument Sans", sans-serif;
+  --font-body: "Source Sans 3", sans-serif;
+  --font-label: "Instrument Sans", sans-serif;
+  --font-mono: "Fira Code", monospace;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
