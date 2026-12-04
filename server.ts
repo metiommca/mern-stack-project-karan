@@ -1,27 +1,21 @@
 import express from 'express';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
-import { createApiRouter } from './server/routes';
-import { store } from './server/db';
+import { createApp } from './server/app';
+import { connectDatabase, disconnectDatabase } from './server/config/database';
+import { env } from './server/config/env';
+import { logger } from './server/config/logger';
+import { outboxWorker } from './server/jobs/outboxWorker';
+import { seedDatabaseIfEmpty } from './server/seed/seedData';
 
 async function startServer() {
-  const app = express();
-  const PORT = 3000;
+  await connectDatabase();
+  await seedDatabaseIfEmpty();
 
-  app.set('trust proxy', 1);
-  app.use(express.json({ limit: '2mb' }));
+  const app = createApp();
+  outboxWorker.start(30_000);
 
-  // Mount MediStock API routes
-  app.use('/api', createApiRouter());
-
-  // Periodic background sweeper for expired 2h patient reservation holds
-  setInterval(() => {
-    store.expireStaleHolds().catch((err) => {
-      console.error('Hold expiry sweeper error:', err);
-    });
-  }, 30_000);
-
-  if (process.env.NODE_ENV !== 'production') {
+  if (env.nodeEnv !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -35,12 +29,24 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`MediStock server listening on http://localhost:${PORT}`);
+  const server = app.listen(env.port, '0.0.0.0', () => {
+    logger.info(`MediStock server listening on http://localhost:${env.port}`);
   });
+
+  const shutdown = async () => {
+    outboxWorker.stop();
+    server.close(async () => {
+      await disconnectDatabase();
+      process.exit(0);
+    });
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start MediStock server:', err);
+  logger.error('Failed to start MediStock server', {
+    error: err instanceof Error ? err.message : String(err),
+  });
   process.exit(1);
 });

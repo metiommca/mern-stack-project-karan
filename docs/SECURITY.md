@@ -1,0 +1,24 @@
+# MediStock — Security Architecture
+
+- **Password Hashing:** `crypto.scryptSync(password, salt, 64)` with per-user 16-byte random salt and `crypto.timingSafeEqual` verification. Never return `passwordHash` or `passwordSalt` in API responses or logs.
+- **Session & Token Handling:**
+  - Bearer token format `<tokenId>.<hmacSignature>` signed with `SESSION_SECRET` (HMAC-SHA256).
+  - Token hash (`SHA-256`) stored in MongoDB `sessions` collection with TTL (`SESSION_TTL_HOURS`, default 12h).
+  - Logout, password reset, and staff deactivation (`isActive: false`) immediately revoke active sessions.
+  - Every protected request re-checks active user status, live role/tenantId from DB, and `mfaVerified` for `admin`.
+- **Admin MFA:** Admin login issues a 6-digit OTP challenge stored hashed (`SHA-256`) in `mfa_challenges` with 5-minute TTL and max 5 verification attempts.
+- **Authorization:**
+  - Route-level RBAC middleware (`requireAuth(roles)`).
+  - Organization verification gate (`requireVerifiedOrg`).
+  - Pharmacist authority gate (`user.rxAuthorized === true`).
+  - Repository-level tenant/participant scoping using server-derived `req.auth.tenantId` / `req.auth.user.id` — client-supplied tenant/user IDs are ignored or rejected on mismatch.
+- **HTTP Hardening:**
+  - `helmet` security headers (CSP disabled only if needed for Vite dev inline scripts, enabled cleanly in production).
+  - `cors` configured via `CORS_ORIGIN` allowlist.
+  - Request body size limit (`2mb` JSON).
+  - Sliding-window rate limiting on `/auth/login`, `/auth/mfa`, `/auth/register`, `/auth/recover`, `/auth/reset`, `/patient/reservations`, and `/public/availability`.
+- **File Upload Security (NFR-19):** Allowlist `.pdf`, `.png`, `.jpg`, `.jpeg`; max 10 MB; filename sanitization; `scanStatus === 'clean'` gate before pharmacist review; private scoped read access.
+- **Audit & Secret Hygiene:**
+  - Secrets loaded exclusively from environment variables (`MONGODB_URI`, `SESSION_SECRET`, `CORS_ORIGIN`). Never commit `.env`.
+  - Structured logger redacts `password`, `newPassword`, `token`, `authorization`, `code`, `fileContentPreview`, and secrets.
+  - Audit summaries mask sensitive Rx content and credentials.

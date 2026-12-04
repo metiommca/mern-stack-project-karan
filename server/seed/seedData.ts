@@ -1,10 +1,26 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+import { env } from '../config/env';
+import { logger } from '../config/logger';
+import {
+  AlertNotificationModel,
+  AuditEventModel,
+  BatchStockModel,
+  CounterModel,
+  MedicineMasterModel,
+  OperatingExpenseModel,
+  OrganizationModel,
+  PrescriptionModel,
+  PurchaseOrderModel,
+  ReservationModel,
+  SaleInvoiceModel,
+  StockMovementModel,
+  SupportTicketModel,
+  UserModel,
+  WholesaleOfferModel,
+} from '../models';
+import { hashPassword } from '../utils/crypto';
 import type {
   AlertNotification,
   AuditEvent,
-  BatchStatus,
   BatchStock,
   MedicineMaster,
   OperatingExpense,
@@ -16,117 +32,18 @@ import type {
   StockMovement,
   SupportTicket,
   UserRecord,
-  UserRole,
   WholesaleOffer,
-} from '../src/types';
+} from '../../src/types';
 
-export interface SessionRecord {
-  token: string;
-  userId: string;
-  role: UserRole;
-  tenantId: string | null;
-  mfaVerified: boolean;
-  expiresAt: number;
-}
+export async function seedDatabaseIfEmpty(): Promise<boolean> {
+  if (!env.seedDemoData) return false;
 
-export interface MfaChallenge {
-  challengeId: string;
-  userId: string;
-  code: string;
-  expiresAt: number;
-}
-
-export interface ResetTokenRecord {
-  token: string;
-  userId: string;
-  expiresAt: number;
-  used: boolean;
-}
-
-export interface DatabaseState {
-  users: UserRecord[];
-  organizations: Organization[];
-  medicines: MedicineMaster[];
-  batches: BatchStock[];
-  movements: StockMovement[];
-  offers: WholesaleOffer[];
-  purchaseOrders: PurchaseOrder[];
-  invoices: SaleInvoice[];
-  reservations: Reservation[];
-  prescriptions: PrescriptionSubmission[];
-  tickets: SupportTicket[];
-  alerts: AlertNotification[];
-  expenses: OperatingExpense[];
-  auditLogs: AuditEvent[];
-  counters: {
-    invoiceSeq: number;
-    poSeq: number;
-    rsvSeq: number;
-    tktSeq: number;
-    adjSeq: number;
-  };
-}
-
-const DATA_DIR = path.resolve(process.cwd(), '.data');
-const DATA_FILE = path.join(DATA_DIR, 'medistock.json');
-
-const SESSION_SIGNING_KEY = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-
-export function hashPassword(password: string, salt?: string): { hash: string; salt: string } {
-  const actualSalt = salt || crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, actualSalt, 64).toString('hex');
-  return { hash: derived, salt: actualSalt };
-}
-
-export function verifyPassword(password: string, expectedHash: string, salt: string): boolean {
-  const derived = crypto.scryptSync(password, salt, 64);
-  const expectedBuf = Buffer.from(expectedHash, 'hex');
-  if (derived.length !== expectedBuf.length) return false;
-  return crypto.timingSafeEqual(derived, expectedBuf);
-}
-
-export function generateCorrelationId(): string {
-  return `corr_${crypto.randomBytes(3).toString('hex')}`;
-}
-
-export function generateId(prefix: string): string {
-  return `${prefix}_${crypto.randomBytes(4).toString('hex')}`;
-}
-
-export function computeBatchStatus(batch: Pick<BatchStock, 'expiryDate' | 'physicalQty' | 'heldQty' | 'quarantinedQty' | 'status'>, nowDate = new Date()): BatchStatus {
-  if (batch.status === 'quarantined' && batch.quarantinedQty > 0) {
-    return 'quarantined';
+  const existingUsers = await UserModel.countDocuments();
+  if (existingUsers > 0) {
+    return false;
   }
-  const todayStr = nowDate.toISOString().slice(0, 10);
-  if (batch.expiryDate < todayStr) {
-    return 'expired';
-  }
-  const available = Math.max(0, batch.physicalQty - batch.heldQty - batch.quarantinedQty);
-  if (batch.physicalQty <= 0) {
-    return 'depleted';
-  }
-  const expTime = new Date(batch.expiryDate + 'T23:59:59Z').getTime();
-  const daysLeft = Math.ceil((expTime - nowDate.getTime()) / (1000 * 60 * 60 * 24));
-  if (daysLeft <= 30 && available > 0) {
-    return 'near_expiry';
-  }
-  if (batch.quarantinedQty > 0 && available === 0) {
-    return 'quarantined';
-  }
-  return 'eligible';
-}
 
-export function getAvailableQty(batch: BatchStock): number {
-  const todayStr = new Date().toISOString().slice(0, 10);
-  if (batch.expiryDate < todayStr || batch.status === 'expired' || batch.status === 'quarantined') {
-    return 0;
-  }
-  return Math.max(0, batch.physicalQty - batch.heldQty - batch.quarantinedQty);
-}
-
-function createInitialSeedState(): DatabaseState {
   const now = new Date();
-  const isoNow = now.toISOString();
   const minsAgo = (m: number) => new Date(now.getTime() - m * 60_000).toISOString();
   const minsAhead = (m: number) => new Date(now.getTime() + m * 60_000).toISOString();
   const daysAhead = (d: number) => new Date(now.getTime() + d * 86_400_000).toISOString().slice(0, 10);
@@ -302,7 +219,7 @@ function createInitialSeedState(): DatabaseState {
       passwordHash: demoPass.hash,
       passwordSalt: demoPass.salt,
       isActive: true,
-      rxAuthorized: false, // Owner alone is NOT pharmacist unless separately authorized!
+      rxAuthorized: false,
       notificationPrefs: { lowStock: true, nearExpiry: true, reservations: true, procurement: true },
       createdAt: daysAgo(45),
     },
@@ -506,7 +423,6 @@ function createInitialSeedState(): DatabaseState {
       isActive: true,
       updatedAt: minsAgo(60),
     },
-    // Other stores' public catalog records for Patient discovery
     {
       id: 'MED-SAH-AMX',
       tenantId: 'TN-105',
@@ -677,7 +593,6 @@ function createInitialSeedState(): DatabaseState {
       receivedAt: daysAgo(10),
       updatedAt: daysAgo(10),
     },
-    // Sahyadri Pharmacy & Deccan Care batches for discovery
     {
       id: 'BAT-SAH-AMX',
       tenantId: 'TN-105',
@@ -1086,7 +1001,8 @@ function createInitialSeedState(): DatabaseState {
       fileSizeBytes: 284120,
       scanStatus: 'clean',
       doctorSummary: 'Dr. S. Kulkarni Clinic · Pune (Reg. #MMC-44912)',
-      fileContentPreview: 'Rx: Cap. Amoxicillin 500mg — 1 cap TID x 7 days (20 caps / 2 strips). Patient: Meera Joshi.',
+      fileContentPreview:
+        'Rx: Cap. Amoxicillin 500mg — 1 cap TID x 7 days (20 caps / 2 strips). Patient: Meera Joshi.',
       status: 'pending',
       uploadedAt: minsAgo(18),
     },
@@ -1101,7 +1017,8 @@ function createInitialSeedState(): DatabaseState {
       fileSizeBytes: 412900,
       scanStatus: 'clean',
       doctorSummary: 'Deccan Endocrine Centre · Pune (Reg. #MMC-51023)',
-      fileContentPreview: 'Rx: Tab. Metformin HCl 500mg — 1 tab BD x 45 days (3 strips). Patient: Vikramaditya Rao.',
+      fileContentPreview:
+        'Rx: Tab. Metformin HCl 500mg — 1 tab BD x 45 days (3 strips). Patient: Vikramaditya Rao.',
       status: 'pending',
       uploadedAt: minsAgo(12),
     },
@@ -1349,255 +1266,33 @@ function createInitialSeedState(): DatabaseState {
     },
   ];
 
-  return {
-    users,
-    organizations,
-    medicines,
-    batches,
-    movements,
-    offers,
-    purchaseOrders,
-    invoices,
-    reservations,
-    prescriptions,
-    tickets,
-    alerts,
-    expenses,
-    auditLogs,
-    counters: {
-      invoiceSeq: 1084,
-      poSeq: 423,
-      rsvSeq: 9045,
-      tktSeq: 403,
-      adjSeq: 193,
-    },
-  };
+  const withIds = <T extends { id: string }>(items: T[]) =>
+    items.map((item) => ({ _id: item.id, ...item }));
+
+  await Promise.all([
+    OrganizationModel.insertMany(withIds(organizations)),
+    UserModel.insertMany(withIds(users)),
+    MedicineMasterModel.insertMany(withIds(medicines)),
+    BatchStockModel.insertMany(withIds(batches)),
+    StockMovementModel.insertMany(withIds(movements)),
+    WholesaleOfferModel.insertMany(withIds(offers)),
+    PurchaseOrderModel.insertMany(withIds(purchaseOrders)),
+    SaleInvoiceModel.insertMany(withIds(invoices)),
+    PrescriptionModel.insertMany(withIds(prescriptions)),
+    ReservationModel.insertMany(withIds(reservations)),
+    SupportTicketModel.insertMany(withIds(tickets)),
+    AlertNotificationModel.insertMany(withIds(alerts)),
+    OperatingExpenseModel.insertMany(withIds(expenses)),
+    AuditEventModel.insertMany(withIds(auditLogs)),
+    CounterModel.insertMany([
+      { key: 'invoiceSeq', seq: 1084 },
+      { key: 'poSeq', seq: 423 },
+      { key: 'rsvSeq', seq: 9045 },
+      { key: 'tktSeq', seq: 403 },
+      { key: 'adjSeq', seq: 193 },
+    ]),
+  ]);
+
+  logger.info('Seeded Pune pilot dataset into MongoDB');
+  return true;
 }
-
-class TransactionalStore {
-  private state: DatabaseState;
-  private sessions = new Map<string, SessionRecord>();
-  private mfaChallenges = new Map<string, MfaChallenge>();
-  private resetTokens = new Map<string, ResetTokenRecord>();
-  private mutex: Promise<void> = Promise.resolve();
-
-  constructor() {
-    this.state = this.loadOrSeed();
-  }
-
-  private loadOrSeed(): DatabaseState {
-    try {
-      if (fs.existsSync(DATA_FILE)) {
-        const raw = fs.readFileSync(DATA_FILE, 'utf8');
-        const parsed = JSON.parse(raw) as DatabaseState;
-        if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.batches)) {
-          return parsed;
-        }
-      }
-    } catch {
-      // Fallback to clean seed if corrupted
-    }
-    const seeded = createInitialSeedState();
-    this.persistSync(seeded);
-    return seeded;
-  }
-
-  private persistSync(snapshot: DatabaseState) {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    const tmp = `${DATA_FILE}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(snapshot, null, 2), 'utf8');
-    fs.renameSync(tmp, DATA_FILE);
-  }
-
-  public getSnapshot(): DatabaseState {
-    return this.state;
-  }
-
-  public async withTransaction<T>(fn: (db: DatabaseState) => T | Promise<T>): Promise<T> {
-    let release!: () => void;
-    const prev = this.mutex;
-    this.mutex = new Promise<void>((res) => {
-      release = res;
-    });
-    await prev;
-    try {
-      // Clone or mutate atomically with rollback on throw
-      const backup = JSON.stringify(this.state);
-      try {
-        const result = await fn(this.state);
-        this.persistSync(this.state);
-        return result;
-      } catch (err) {
-        this.state = JSON.parse(backup) as DatabaseState;
-        throw err;
-      }
-    } finally {
-      release();
-    }
-  }
-
-  public createSession(user: UserRecord, mfaVerified: boolean): SessionRecord {
-    const payload = `${user.id}.${crypto.randomBytes(24).toString('hex')}`;
-    const sig = crypto.createHmac('sha256', SESSION_SIGNING_KEY).update(payload).digest('hex');
-    const token = `${payload}.${sig}`;
-    const record: SessionRecord = {
-      token,
-      userId: user.id,
-      role: user.role,
-      tenantId: user.tenantId,
-      mfaVerified,
-      expiresAt: Date.now() + 12 * 60 * 60 * 1000,
-    };
-    this.sessions.set(token, record);
-    return record;
-  }
-
-  public getSession(token: string): SessionRecord | null {
-    const rec = this.sessions.get(token);
-    if (!rec) return null;
-    if (Date.now() > rec.expiresAt) {
-      this.sessions.delete(token);
-      return null;
-    }
-    const user = this.state.users.find((u) => u.id === rec.userId);
-    if (!user || !user.isActive) {
-      this.sessions.delete(token);
-      return null;
-    }
-    // Reflect current role/tenant revocation immediately
-    rec.role = user.role;
-    rec.tenantId = user.tenantId;
-    return rec;
-  }
-
-  public revokeSession(token: string) {
-    this.sessions.delete(token);
-  }
-
-  public revokeUserSessions(userId: string) {
-    for (const [k, v] of this.sessions.entries()) {
-      if (v.userId === userId) this.sessions.delete(k);
-    }
-  }
-
-  public createMfaChallenge(userId: string): MfaChallenge {
-    const challengeId = `mfa_${crypto.randomBytes(6).toString('hex')}`;
-    const code = String(crypto.randomInt(100000, 999999));
-    const challenge: MfaChallenge = {
-      challengeId,
-      userId,
-      code,
-      expiresAt: Date.now() + 5 * 60 * 1000,
-    };
-    this.mfaChallenges.set(challengeId, challenge);
-    return challenge;
-  }
-
-  public verifyMfaChallenge(challengeId: string, code: string): UserRecord | null {
-    const ch = this.mfaChallenges.get(challengeId);
-    if (!ch) return null;
-    if (Date.now() > ch.expiresAt) {
-      this.mfaChallenges.delete(challengeId);
-      return null;
-    }
-    if (ch.code !== code.trim()) return null;
-    this.mfaChallenges.delete(challengeId);
-    return this.state.users.find((u) => u.id === ch.userId && u.isActive) || null;
-  }
-
-  public createResetToken(userId: string): ResetTokenRecord {
-    const token = `rst_${crypto.randomBytes(10).toString('hex')}`;
-    const rec: ResetTokenRecord = {
-      token,
-      userId,
-      expiresAt: Date.now() + 15 * 60 * 1000,
-      used: false,
-    };
-    this.resetTokens.set(token, rec);
-    return rec;
-  }
-
-  public consumeResetToken(token: string): UserRecord | null {
-    const rec = this.resetTokens.get(token);
-    if (!rec || rec.used || Date.now() > rec.expiresAt) return null;
-    rec.used = true;
-    return this.state.users.find((u) => u.id === rec.userId && u.isActive) || null;
-  }
-
-  public appendAudit(
-    db: DatabaseState,
-    event: Omit<AuditEvent, 'id' | 'timestamp' | 'correlationId'> & { correlationId?: string }
-  ): AuditEvent {
-    const entry: AuditEvent = {
-      id: generateId('AUD'),
-      correlationId: event.correlationId || generateCorrelationId(),
-      timestamp: new Date().toISOString(),
-      ...event,
-    };
-    db.auditLogs.unshift(entry);
-    if (db.auditLogs.length > 500) db.auditLogs.length = 500;
-    return entry;
-  }
-
-  public async expireStaleHolds(): Promise<number> {
-    const nowMs = Date.now();
-    const expired = this.state.reservations.filter(
-      (r) => r.status === 'confirmed' && r.holdExpiresAt && new Date(r.holdExpiresAt).getTime() <= nowMs
-    );
-    if (expired.length === 0) return 0;
-
-    return this.withTransaction((db) => {
-      let count = 0;
-      for (const rsv of db.reservations) {
-        if (rsv.status === 'confirmed' && rsv.holdExpiresAt && new Date(rsv.holdExpiresAt).getTime() <= nowMs) {
-          rsv.status = 'expired';
-          rsv.updatedAt = new Date().toISOString();
-          for (const item of rsv.items) {
-            if (item.allocatedBatchId) {
-              const batch = db.batches.find((b) => b.id === item.allocatedBatchId && b.tenantId === rsv.tenantId);
-              if (batch && batch.heldQty >= item.qty) {
-                batch.heldQty -= item.qty;
-                batch.status = computeBatchStatus(batch);
-                batch.updatedAt = new Date().toISOString();
-                db.movements.unshift({
-                  id: generateId('MOV'),
-                  tenantId: rsv.tenantId,
-                  medicineId: item.medicineId,
-                  medicineName: item.medicineName,
-                  batchId: batch.id,
-                  lotNumber: batch.lotNumber,
-                  type: 'RESERVATION_RELEASE',
-                  delta: item.qty,
-                  physicalAfter: batch.physicalQty,
-                  referenceId: rsv.refCode,
-                  reason: 'Hold window expired automatically (2h limit)',
-                  actorId: 'SYSTEM',
-                  actorName: 'Expiry Worker',
-                  createdAt: new Date().toISOString(),
-                });
-              }
-            }
-          }
-          this.appendAudit(db, {
-            actorId: 'SYSTEM',
-            actorName: 'Expiry Worker',
-            actorRole: 'system',
-            tenantId: rsv.tenantId,
-            family: 'reservation',
-            action: 'reservation_expired',
-            entityType: 'reservation',
-            entityId: rsv.refCode,
-            summary: `reservation_expired (${rsv.refCode} · hold released)`,
-            outcome: 'success',
-          });
-          count++;
-        }
-      }
-      return count;
-    });
-  }
-}
-
-export const store = new TransactionalStore();

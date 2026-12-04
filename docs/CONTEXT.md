@@ -1,0 +1,23 @@
+# MediStock — Project Context
+
+- **Project name:** MediStock
+- **Project purpose:** City-scale (Pune pilot) pharmacy inventory, procurement, POS billing, and patient medicine pickup reservation platform.
+- **Target users:** Medical store owners, authorized pharmacists, counter staff, patients/caregivers, wholesalers, and platform administrators.
+- **Core modules:**
+  - Identity, Authentication, MFA & Partner Onboarding
+  - Store Inventory, Medicine Master, Batch/FEFO, Stock Movements & Alerts
+  - POS Billing, Invoices & Compensating Reversals
+  - Procurement, Wholesale Offers, Purchase Orders & Verified Receiving
+  - Patient Discovery, Pickup Reservations & Pharmacist Rx Verification
+  - Wholesaler Portal (Catalogue Offers, PO Responses, Dispatch)
+  - Platform Admin Portal (Partner Verification, One-Time License Ledger, Support Queue, Audit Log)
+  - Durable Outbox Worker (Hold Expiry, Alerts, Async Jobs)
+- **Technology stack:** MongoDB (Mongoose), Express.js, React 19, TypeScript, Node.js 22 (MERN modular monolith), Zod validation, Helmet, CORS, Vitest + Supertest.
+- **Backend architecture:** Modular monolith in `server/` (`config/`, `constants/`, `models/`, `repositories/`, `services/`, `controllers/`, `routes/`, `middlewares/`, `validators/`, `jobs/`, `utils/`) mounted via `server.ts`.
+- **Database:** Shared MongoDB replica set with mandatory server-derived `tenantId` isolation and MongoDB multi-document transactions. Falls back to embedded `mongodb-memory-server` replica set in dev/test when `MONGODB_URI` is unset.
+- **Authentication strategy:** Bearer token signed with HMAC-SHA256 backed by persisted MongoDB `sessions` (enables immediate revocation and role refresh across stateless replicas) + mandatory 6-digit MFA for `admin`.
+- **Authorization strategy:** Server-side RBAC + tenant/participant isolation + `rxAuthorized` pharmacist gate + `verified` organization status gate.
+- **Important integrations:** Private file storage adapter (Rx & partner docs with type/size/scan validation), notification/alert outbox, email/SMS recovery hook (stubbed for pilot).
+- **Current implementation status:** Migrating AI Studio JSON-file monolith (`server/db.ts`, `server/routes.ts`) to modular production MERN backend with MongoDB, centralized validation/error handling, outbox jobs, and automated test suite.
+- **Current development phase:** Phase 1 — MVP / Controlled Pilot (P0 + existing P1 expense/margin endpoints required by frontend).
+- **Important constraints:** No negative stock; no sale or release of expired medicine; no automatic stock credit on wholesaler dispatch; no online payment gateway or automated clinical verification in MVP; existing frontend (`src/`) API shapes preserved.
