@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildApiUrl } from '../../src/lib/api';
 import { hashPassword, signSessionToken, verifyPassword, verifySessionSignature } from '../../server/utils/crypto';
 import { computeBatchStatus, getAvailableQty } from '../../server/utils/inventory';
 
@@ -44,5 +45,15 @@ describe('Inventory batch status & available quantity', () => {
     };
     expect(getAvailableQty(batch, now)).toBe(42);
     expect(computeBatchStatus(batch, now)).toBe('near_expiry');
+  });
+});
+
+describe('Frontend API URL builder', () => {
+  it('preserves relative /api paths in dev and avoids duplicate /api prefixes', () => {
+    expect(buildApiUrl('/api/auth/login')).toBe('/api/auth/login');
+    expect(buildApiUrl('api/public/availability')).toBe('/api/public/availability');
+    expect(buildApiUrl('https://mern-stack-project-karan-1.onrender.com/api/health')).toBe(
+      'https://mern-stack-project-karan-1.onrender.com/api/health'
+    );
   });
 });

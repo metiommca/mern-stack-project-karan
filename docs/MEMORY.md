@@ -1,40 +1,37 @@
 # PROJECT MEMORY
 
 ## Current State
-- **Status:** Production-ready modular MERN backend complete in `server/`. All 19 unit & integration tests, `tsc --noEmit`, `vite build`, and live production smoke test pass.
-- **Module:** Complete (all MVP + existing P1 frontend modules implemented & verified).
-- **Phase:** Phase 1 — MVP / Controlled Pilot ready for Render deployment with MongoDB Atlas URI.
+- **Status:** Frontend (Vercel) and Backend (Render API-only) cleanly separated and verified. All 22 unit & integration tests, `tsc --noEmit`, `vite build`, and `esbuild` backend bundle (`dist-server/server.mjs`) pass.
+- **Module:** Production deployment split & MongoDB Atlas enforcement complete.
+- **Phase:** Phase 1 — Ready to push and redeploy to Render + Vercel.
 
 ## Completed
-- `/docs` context system + `MEMORY.md` + `README.md` + `.env.example`.
-- Modular backend in `server/` (`config`, `constants`, `models`, `repositories`, `services`, `controllers`, `routes`, `middlewares`, `validators`, `integrations`, `jobs`, `utils`, `seed`, `app.ts`, `server.ts`).
-- 19/19 Vitest unit + Supertest/MongoDB replica-set integration tests passing.
-- Render startup fix: `env.ts` generates ephemeral `SESSION_SECRET` with warning when unset; `database.ts` falls back to embedded `MongoMemoryReplSet` with warning when `MONGODB_URI` is unset (unless `REQUIRE_MONGODB_URI=true`); `server.ts` binds HTTP port immediately so cloud health probes succeed.
+- `/docs` context system + `MEMORY.md` + `README.md` + `.env.example` + `vercel.json`.
+- API-only production runtime (`server.ts`, `server/app.ts`, `npm run build:server` -> `npm start` running `node dist-server/server.mjs`); returns `"MediStock Backend API is Running"` on `GET /` in production with zero React/Vite serving.
+- Production strict checks (`server/config/env.ts`, `server/config/database.ts`): requires `MONGODB_URI` (Atlas) and `SESSION_SECRET`; disables `MongoMemoryReplSet` in `NODE_ENV=production`.
+- Centralized frontend API client (`src/lib/api.ts`) using `VITE_API_URL` (`https://mern-stack-project-karan-1.onrender.com` in prod), duplicate `/api` prefix stripping, `vercel.json` SPA + `/api/*` rewrite, and CORS allowlist for `https://mern-stack-project-karan.vercel.app`.
+- 22/22 Vitest unit & Supertest/MongoDB replica-set integration tests passing across all 6 roles.
 
 ## In Progress
-- None (awaiting user setting `MONGODB_URI` and `SESSION_SECRET` in Render Dashboard).
+- None (ready for user to push to GitHub and ensure `MONGODB_URI` + `SESSION_SECRET` are set in Render).
 
 ## Important Decisions
-- Backend stays in `server/` with `server.ts` entrypoint (DEC-001).
-- Mongoose uses `MONGODB_URI` or `MongoMemoryReplSet` in dev/test (DEC-002).
-- Routes mounted at both `/api` and `/api/v1`; errors return `{ success: false, message, error, code, errors, correlationId }` (DEC-003).
-- HMAC-SHA256 Bearer tokens backed by MongoDB `sessions` collection (DEC-004).
-- Durable MongoDB `outbox_jobs` collection with lease claiming & retries (DEC-005).
+- Root repo layout preserved for both Vercel (`.`) and Render (`.`) with `build:server` + `start` scripts (DEC-008).
+- Production fails fast if `MONGODB_URI` or `SESSION_SECRET` is missing; embedded `MongoMemoryReplSet` runs in `development`/`test` only.
 
 ## Important Constraints
-- Keep existing React frontend (`src/`) untouched.
-- Enforce no negative stock, hard expiry gate, pharmacist `rxAuthorized` separation, and verified-receipt-only stock addition.
+- Do not overwrite existing production Atlas data during seeding (`seedDatabaseIfEmpty` checks users/orgs/medicines counts).
+- Never commit `.env` files.
 
 ## Known Issues
-- Render deployment requires `MONGODB_URI` (e.g. MongoDB Atlas) and `SESSION_SECRET` set in Render Dashboard Environment Variables.
+- None in code; Render requires `MONGODB_URI` and `SESSION_SECRET` configured in Dashboard Environment Variables.
 
 ## Next Actions
-- Push latest changes to GitHub and configure `MONGODB_URI` + `SESSION_SECRET` in Render.
+- Push branch to GitHub, update Render Build/Start commands & env vars, and verify Vercel + Render live endpoints.
 
 ## Important Files
-- `server.ts` & `server/app.ts` — App bootstrap & middleware pipeline.
-- `server/config/env.ts` & `server/config/database.ts` — Env validation, Mongoose connection, replica-set `withDbTransaction`.
-- `server/models/index.ts` — 19 Mongoose schemas & indexes.
-- `server/routes/index.ts` — Full `/api` + `/api/v1` route table.
-- `server/services/*` — Transactional business logic & tenant isolation.
-- `server/jobs/outboxWorker.ts` — Hold-expiry sweeper & durable outbox processor.
+- `vercel.json` — Vercel SPA fallback + `/api/*` rewrite to Render.
+- `src/lib/api.ts` — Centralized `API_BASE_URL` + `buildApiUrl` + `apiRequest`.
+- `server.ts` & `server/app.ts` — API-only prod server, dark root status page, CORS, `/api/health`.
+- `server/config/env.ts` & `server/config/database.ts` — Strict Atlas/secret validation in production.
+- `package.json` — `build` (Vercel), `build:server` & `start` (Render).

@@ -48,3 +48,10 @@
 - **Alternatives considered:** Removing P1 endpoints and breaking the frontend reports tab.
 - **Impact:** All existing UI tabs continue functioning cleanly.
 - **Date:** 2026-12-04
+
+## DEC-008
+- **Decision:** Separate production deployments while keeping root repository layout: Vercel builds/serves React SPA (`dist/` + `vercel.json`), Render builds/runs API-only Node bundle (`dist-server/server.mjs` via `esbuild`) without Vite or static `index.html`, and production requires `MONGODB_URI` (Atlas) + `SESSION_SECRET` with embedded `MongoMemoryReplSet` disabled.
+- **Why:** Prevents Render from serving frontend HTML, stops `npm run dev` usage in production, enforces persistent MongoDB Atlas storage, and fixes Vercel `/api/*` 404s via `VITE_API_URL` + `vercel.json` proxy rewrites.
+- **Alternatives considered:** Moving files into separate `/frontend` and `/backend` packages.
+- **Impact:** Zero broken imports; independent Vercel & Render deploys from repo root `.`.
+- **Date:** 2026-12-04

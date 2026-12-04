@@ -35,13 +35,21 @@ import type {
   WholesaleOffer,
 } from '../../src/types';
 
+let seedPromise: Promise<boolean> | null = null;
+
 export async function seedDatabaseIfEmpty(): Promise<boolean> {
   if (!env.seedDemoData) return false;
+  if (seedPromise) return seedPromise;
 
-  const existingUsers = await UserModel.countDocuments();
-  if (existingUsers > 0) {
-    return false;
-  }
+  seedPromise = (async () => {
+    const [existingUsers, existingOrgs, existingMeds] = await Promise.all([
+      UserModel.countDocuments(),
+      OrganizationModel.countDocuments(),
+      MedicineMasterModel.countDocuments(),
+    ]);
+    if (existingUsers > 0 || existingOrgs > 0 || existingMeds > 0) {
+      return false;
+    }
 
   const now = new Date();
   const minsAgo = (m: number) => new Date(now.getTime() - m * 60_000).toISOString();
@@ -1295,4 +1303,11 @@ export async function seedDatabaseIfEmpty(): Promise<boolean> {
 
   logger.info('Seeded Pune pilot dataset into MongoDB');
   return true;
+  })();
+
+  try {
+    return await seedPromise;
+  } finally {
+    seedPromise = null;
+  }
 }

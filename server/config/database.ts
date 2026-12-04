@@ -17,6 +17,11 @@ function findCachedMongodBinary(): string | undefined {
   return candidates.find((p) => fs.existsSync(p));
 }
 
+function redactMongoError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.replace(/(mongodb(?:\+srv)?:\/\/)([^@/]+)@/gi, '$1***:***@');
+}
+
 export async function connectDatabase(): Promise<typeof mongoose> {
   if (mongoose.connection.readyState === 1) {
     return mongoose;
@@ -26,25 +31,22 @@ export async function connectDatabase(): Promise<typeof mongoose> {
   }
 
   connectPromise = (async () => {
-    // In test mode, always isolate onto an ephemeral replica set unless TEST_MONGODB_URI is explicitly provided
+    // Test mode isolates onto an ephemeral replica set unless TEST_MONGODB_URI is explicitly provided
     let uri =
       env.nodeEnv === 'test'
         ? process.env.TEST_MONGODB_URI?.trim() || undefined
         : env.mongoUri;
 
     if (!uri) {
-      if (env.nodeEnv === 'production' && process.env.REQUIRE_MONGODB_URI === 'true') {
-        throw new Error(
-          'MONGODB_URI environment variable is required in production (add your MongoDB Atlas / replica set connection string in your hosting environment settings).'
-        );
-      }
       if (env.nodeEnv === 'production') {
-        console.warn(
-          '[MediStock] WARNING: MONGODB_URI is not set in production. Starting ephemeral embedded MongoMemoryReplSet; data will NOT persist across restarts. Set MONGODB_URI in your hosting environment variables for persistent MongoDB Atlas storage.'
+        throw new Error(
+          'MONGODB_URI environment variable is required in production. Embedded MongoDB fallback is disabled in production.'
         );
-      } else {
-        logger.info('Starting embedded MongoMemoryReplSet', { nodeEnv: env.nodeEnv });
       }
+
+      logger.info('Starting embedded MongoMemoryReplSet for local dev/test', {
+        nodeEnv: env.nodeEnv,
+      });
 
       const { MongoMemoryReplSet } = await import('mongodb-memory-server');
       const systemBinary = findCachedMongodBinary();
@@ -67,10 +69,16 @@ export async function connectDatabase(): Promise<typeof mongoose> {
     }
 
     mongoose.set('strictQuery', true);
-    await mongoose.connect(uri, {
-      maxPoolSize: 20,
-      serverSelectionTimeoutMS: 10_000,
-    });
+    try {
+      await mongoose.connect(uri, {
+        maxPoolSize: 20,
+        serverSelectionTimeoutMS: 10_000,
+      });
+    } catch (err) {
+      const safeError = redactMongoError(err);
+      logger.error('MongoDB connection failed', { error: safeError });
+      throw new Error(`MongoDB connection failed: ${safeError}`);
+    }
 
     logger.info('MongoDB connected', {
       readyState: mongoose.connection.readyState,

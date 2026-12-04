@@ -1,6 +1,3 @@
-import express from 'express';
-import path from 'node:path';
-import { createServer as createViteServer } from 'vite';
 import { createApp } from './server/app';
 import { connectDatabase, disconnectDatabase } from './server/config/database';
 import { env } from './server/config/env';
@@ -9,38 +6,29 @@ import { outboxWorker } from './server/jobs/outboxWorker';
 import { seedDatabaseIfEmpty } from './server/seed/seedData';
 
 async function startServer() {
+  // Connect persistent MongoDB Atlas (prod) or local dev replica set before serving traffic
+  await connectDatabase();
+  await seedDatabaseIfEmpty();
+
   const app = createApp();
 
+  // Attach Vite middleware ONLY in local development; production Render runs API-only
   if (env.nodeEnv !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
   }
 
-  // Bind HTTP port immediately so cloud platforms (e.g. Render) detect an open port right away
-  const server = app.listen(env.port, '0.0.0.0', () => {
-    logger.info(`MediStock server listening on http://localhost:${env.port}`);
-  });
+  outboxWorker.start(30_000);
 
-  // Connect MongoDB, seed demo dataset if empty, and start durable outbox worker
-  connectDatabase()
-    .then(() => seedDatabaseIfEmpty())
-    .then(() => {
-      outboxWorker.start(30_000);
-    })
-    .catch((err) => {
-      logger.error('Database initialization failed', {
-        error: err instanceof Error ? err.message : String(err),
-      });
+  const server = app.listen(env.port, '0.0.0.0', () => {
+    logger.info(`MediStock Backend API listening on 0.0.0.0:${env.port}`, {
+      nodeEnv: env.nodeEnv,
     });
+  });
 
   const shutdown = async () => {
     outboxWorker.stop();
