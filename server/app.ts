@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import { connectDatabase, isDatabaseConnected } from './config/database';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { correlationIdMiddleware, type CorrelatedRequest } from './middlewares/correlationId';
@@ -41,6 +42,19 @@ export function createApp(): Express {
       });
     });
     next();
+  });
+
+  // Ensure DB initialization finishes before non-health API handlers execute
+  app.use('/api', async (req, _res, next) => {
+    if (req.path === '/health' || req.path === '/v1/health' || isDatabaseConnected()) {
+      return next();
+    }
+    try {
+      await connectDatabase();
+      return next();
+    } catch (err) {
+      return next(err);
+    }
   });
 
   const apiRouter = createApiRouter();

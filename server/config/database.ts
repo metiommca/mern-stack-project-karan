@@ -33,19 +33,34 @@ export async function connectDatabase(): Promise<typeof mongoose> {
         : env.mongoUri;
 
     if (!uri) {
-      if (env.nodeEnv === 'production' && process.env.ALLOW_EMBEDDED_MONGO !== 'true') {
+      if (env.nodeEnv === 'production' && process.env.REQUIRE_MONGODB_URI === 'true') {
         throw new Error(
           'MONGODB_URI environment variable is required in production (add your MongoDB Atlas / replica set connection string in your hosting environment settings).'
         );
       }
-      logger.info('Starting embedded MongoMemoryReplSet', { nodeEnv: env.nodeEnv });
+      if (env.nodeEnv === 'production') {
+        console.warn(
+          '[MediStock] WARNING: MONGODB_URI is not set in production. Starting ephemeral embedded MongoMemoryReplSet; data will NOT persist across restarts. Set MONGODB_URI in your hosting environment variables for persistent MongoDB Atlas storage.'
+        );
+      } else {
+        logger.info('Starting embedded MongoMemoryReplSet', { nodeEnv: env.nodeEnv });
+      }
+
       const { MongoMemoryReplSet } = await import('mongodb-memory-server');
       const systemBinary = findCachedMongodBinary();
+      const binaryOpts = systemBinary
+        ? { systemBinary }
+        : process.env.MONGOMS_VERSION
+        ? { version: process.env.MONGOMS_VERSION }
+        : {};
+
       const replSet = await MongoMemoryReplSet.create({
-        binary: systemBinary
-          ? { systemBinary }
-          : { version: process.env.MONGOMS_VERSION || '5.0.26' },
-        replSet: { count: 1, storageEngine: 'wiredTiger' },
+        binary: binaryOpts,
+        replSet: {
+          count: 1,
+          storageEngine: 'wiredTiger',
+          args: ['--wiredTigerCacheSizeGB', '0.25'],
+        },
       });
       memoryReplSet = replSet;
       uri = replSet.getUri();

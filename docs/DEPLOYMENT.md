@@ -35,6 +35,6 @@
 - **Start Command:** `npm start` (or `npm run dev`)
 - **Required Environment Variables in Render Dashboard:**
   - `NODE_ENV=production`
-  - `MONGODB_URI=<your MongoDB Atlas replica-set URI>` (if omitted, set `ALLOW_EMBEDDED_MONGO=true` only for ephemeral preview demos)
+  - `MONGODB_URI=<your MongoDB Atlas replica-set URI>` (recommended for persistence; if omitted, falls back to an ephemeral embedded `MongoMemoryReplSet` with a startup warning unless `REQUIRE_MONGODB_URI=true`)
   - `SESSION_SECRET=<32+ byte random secret>` (recommended; if omitted, an ephemeral secret is generated per process with a warning)
   - `CORS_ORIGIN=https://<your-service>.onrender.com`

@@ -9,7 +9,7 @@
 - `/docs` context system + `MEMORY.md` + `README.md` + `.env.example`.
 - Modular backend in `server/` (`config`, `constants`, `models`, `repositories`, `services`, `controllers`, `routes`, `middlewares`, `validators`, `integrations`, `jobs`, `utils`, `seed`, `app.ts`, `server.ts`).
 - 19/19 Vitest unit + Supertest/MongoDB replica-set integration tests passing.
-- Render startup fix: `env.ts` generates ephemeral `SESSION_SECRET` with warning when unset in production; `database.ts` requires `MONGODB_URI` in production (or `ALLOW_EMBEDDED_MONGO=true`) and isolates `test` runs to embedded `MongoMemoryReplSet`.
+- Render startup fix: `env.ts` generates ephemeral `SESSION_SECRET` with warning when unset; `database.ts` falls back to embedded `MongoMemoryReplSet` with warning when `MONGODB_URI` is unset (unless `REQUIRE_MONGODB_URI=true`); `server.ts` binds HTTP port immediately so cloud health probes succeed.
 
 ## In Progress
 - None (awaiting user setting `MONGODB_URI` and `SESSION_SECRET` in Render Dashboard).

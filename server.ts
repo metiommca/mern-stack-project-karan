@@ -9,11 +9,7 @@ import { outboxWorker } from './server/jobs/outboxWorker';
 import { seedDatabaseIfEmpty } from './server/seed/seedData';
 
 async function startServer() {
-  await connectDatabase();
-  await seedDatabaseIfEmpty();
-
   const app = createApp();
-  outboxWorker.start(30_000);
 
   if (env.nodeEnv !== 'production') {
     const vite = await createViteServer({
@@ -29,9 +25,22 @@ async function startServer() {
     });
   }
 
+  // Bind HTTP port immediately so cloud platforms (e.g. Render) detect an open port right away
   const server = app.listen(env.port, '0.0.0.0', () => {
     logger.info(`MediStock server listening on http://localhost:${env.port}`);
   });
+
+  // Connect MongoDB, seed demo dataset if empty, and start durable outbox worker
+  connectDatabase()
+    .then(() => seedDatabaseIfEmpty())
+    .then(() => {
+      outboxWorker.start(30_000);
+    })
+    .catch((err) => {
+      logger.error('Database initialization failed', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
 
   const shutdown = async () => {
     outboxWorker.stop();
