@@ -28,8 +28,8 @@ export function createApp(): Express {
   app.use(express.json({ limit: '2mb' }));
   app.use(correlationIdMiddleware);
 
-  // Structured request access logging for API routes
-  app.use(['/api', '/api/v1'], (req: CorrelatedRequest, res, next) => {
+  // Structured request access logging for API routes (/api and /api/v1)
+  app.use('/api', (req: CorrelatedRequest, res, next) => {
     const start = Date.now();
     res.on('finish', () => {
       logger.info('HTTP request', {
@@ -47,9 +47,9 @@ export function createApp(): Express {
   app.use('/api/v1', apiRouter);
   app.use('/api', apiRouter);
 
-  // API 404 + centralized error handler scoped to API prefixes so Vite SPA fallback still works
-  app.use(['/api', '/api/v1'], notFoundHandler);
-  app.use(['/api', '/api/v1'], errorHandler);
+  // API 404 + centralized error handler scoped to /api (covers /api and /api/v1) so Vite SPA fallback still works
+  app.use('/api', notFoundHandler);
+  app.use('/api', errorHandler);
 
   return app;
 }

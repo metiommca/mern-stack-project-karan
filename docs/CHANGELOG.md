@@ -1,5 +1,8 @@
 # MediStock — Changelog
 
 ## [2026-12-04]
-- **Added:** `/docs` persistent AI context system (`CONTEXT.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `DATABASE.md`, `DECISIONS.md`, `BUSINESS_RULES.md`, `SECURITY.md`, `ERROR_HANDLING.md`, `VALIDATION.md`, `TESTING.md`, `DEPLOYMENT.md`, `CHANGELOG.md`, `TODO.md`).
-- **Changed:** Planned migration of AI Studio prototype (`server/db.ts`, `server/routes.ts`) to modular MERN architecture with Mongoose replica-set transactions, Zod validation, centralized error handling, durable outbox jobs, and Vitest/Supertest suite.
+- **Added:** `/docs` persistent AI context system (`CONTEXT.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `DATABASE.md`, `DECISIONS.md`, `BUSINESS_RULES.md`, `SECURITY.md`, `ERROR_HANDLING.md`, `VALIDATION.md`, `TESTING.md`, `DEPLOYMENT.md`, `CHANGELOG.md`, `TODO.md`, `MEMORY.md`).
+- **Added:** Modular MERN backend in `server/` (`config/`, `constants/`, `models/`, `repositories/`, `services/`, `controllers/`, `routes/`, `middlewares/`, `validators/`, `integrations/`, `jobs/`, `utils/`, `seed/`, `app.ts`) with Mongoose replica-set ACID transactions, Zod validation, Helmet/CORS, centralized error handling, and lease-based outbox worker.
+- **Added:** Unit and integration test suites (`tests/unit/*.test.ts`, `tests/integration/*.test.ts`) covering auth/MFA, RBAC/tenant isolation, FEFO/POS idempotency/concurrency, reversals, procurement verified receipt, patient holds/expiry, and outbox processing.
+- **Changed:** Updated `server/config/env.ts` and `server/config/database.ts` so missing `SESSION_SECRET` generates a secure ephemeral secret with a warning (fixing Render production startup crash) and `test` mode isolates onto embedded MongoDB replica set.
+- **Removed:** Obsolete AI Studio prototype monolith files (`server/db.ts`, `server/routes.ts`).

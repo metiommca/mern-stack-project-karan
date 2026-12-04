@@ -334,7 +334,7 @@ export async function resetPassword(
     const rec = await ResetTokenModel.findOneAndUpdate(
       { tokenHash, used: false, expiresAt: { $gt: now } },
       { $set: { used: true } },
-      { new: true, session }
+      { returnDocument: 'after', session }
     );
     if (!rec) {
       throw badRequest('Reset token is invalid or expired.');

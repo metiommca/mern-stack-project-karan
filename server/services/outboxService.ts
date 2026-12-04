@@ -26,7 +26,7 @@ export async function expireStaleHolds(): Promise<number> {
       const rsv = await ReservationModel.findOneAndUpdate(
         { id: cand.id, status: 'confirmed', holdExpiresAt: { $lte: nowIso } },
         { $set: { status: 'expired', updatedAt: new Date().toISOString() } },
-        { new: true, session }
+        { returnDocument: 'after', session }
       );
       if (!rsv) return false;
 
@@ -118,7 +118,7 @@ export async function processPendingOutboxJobs(workerId: string, limit = 10): Pr
         },
         $inc: { attempts: 1 },
       },
-      { sort: { nextRunAt: 1 }, new: true }
+      { sort: { nextRunAt: 1 }, returnDocument: 'after' }
     );
 
     if (!job) break;

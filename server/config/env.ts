@@ -1,6 +1,7 @@
+import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 export interface EnvConfig {
   nodeEnv: 'development' | 'test' | 'production';
@@ -17,12 +18,16 @@ const rawEnv = process.env.NODE_ENV;
 const nodeEnv: EnvConfig['nodeEnv'] =
   rawEnv === 'production' ? 'production' : rawEnv === 'test' ? 'test' : 'development';
 
-if (nodeEnv === 'production' && !process.env.SESSION_SECRET) {
-  throw new Error('SESSION_SECRET environment variable is required in production.');
-}
-
-if (nodeEnv === 'production' && !process.env.MONGODB_URI) {
-  throw new Error('MONGODB_URI environment variable is required in production.');
+let sessionSecret = process.env.SESSION_SECRET?.trim();
+if (!sessionSecret) {
+  if (nodeEnv === 'production') {
+    console.warn(
+      '[MediStock] WARNING: SESSION_SECRET is not set in production. Generating an ephemeral secret for this process; active sessions will reset on restart. Set SESSION_SECRET in your environment variables for persistent multi-instance sessions.'
+    );
+    sessionSecret = crypto.randomBytes(32).toString('hex');
+  } else {
+    sessionSecret = 'medistock-dev-ephemeral-secret-change-in-production';
+  }
 }
 
 const rawCors = process.env.CORS_ORIGIN || '';
@@ -36,9 +41,7 @@ export const env: EnvConfig = {
   port: Number(process.env.PORT || 3000),
   logLevel: (process.env.LOG_LEVEL as EnvConfig['logLevel']) || 'info',
   mongoUri: process.env.MONGODB_URI?.trim() || undefined,
-  sessionSecret:
-    process.env.SESSION_SECRET?.trim() ||
-    'medistock-dev-ephemeral-secret-change-in-production',
+  sessionSecret,
   sessionTtlHours: Math.max(1, Number(process.env.SESSION_TTL_HOURS || 12)),
   corsOrigins,
   seedDemoData: process.env.SEED_DEMO_DATA !== 'false',

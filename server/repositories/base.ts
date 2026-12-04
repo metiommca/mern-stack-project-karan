@@ -27,7 +27,7 @@ export async function nextSequence(
   const doc = await CounterModel.findOneAndUpdate(
     { key },
     { $inc: { seq: 1 } },
-    { new: true, upsert: true, session }
+    { returnDocument: 'after', upsert: true, session }
   ).lean();
   return (doc?.seq ?? 1) - 1;
 }

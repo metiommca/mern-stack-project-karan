@@ -28,3 +28,13 @@
 - `GET /api/health` (and `/api/v1/health`): verifies API process + MongoDB connection readiness (`200 OK` when ready, `503` if DB disconnected).
 - Structured JSON logs include `timestamp`, `level`, `correlationId`, `method`, `path`, `status`, `latencyMs`, and opaque `tenantId`/`actorId` (no secrets, passwords, tokens, or Rx content).
 - Outbox worker runs inside the backend runtime (or separate worker entrypoint) with lease locking (`30s` sweep interval) for hold expiry and async alert/event jobs.
+
+## Render Deployment Settings
+
+- **Build Command:** `npm install && npm run build`
+- **Start Command:** `npm start` (or `npm run dev`)
+- **Required Environment Variables in Render Dashboard:**
+  - `NODE_ENV=production`
+  - `MONGODB_URI=<your MongoDB Atlas replica-set URI>` (if omitted, set `ALLOW_EMBEDDED_MONGO=true` only for ephemeral preview demos)
+  - `SESSION_SECRET=<32+ byte random secret>` (recommended; if omitted, an ephemeral secret is generated per process with a warning)
+  - `CORS_ORIGIN=https://<your-service>.onrender.com`

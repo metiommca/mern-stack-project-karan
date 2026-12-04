@@ -1,9 +1,21 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import mongoose, { type ClientSession } from 'mongoose';
 import { env } from './env';
 import { logger } from './logger';
 
 let memoryReplSet: { getUri: () => string; stop: () => Promise<boolean> } | null = null;
 let connectPromise: Promise<typeof mongoose> | null = null;
+
+function findCachedMongodBinary(): string | undefined {
+  const candidates = [
+    process.env.MONGOMS_SYSTEM_BINARY,
+    path.join(os.homedir(), '.cache', 'mongodb-binaries', 'mongod-win32-x64-5.0.26.exe'),
+  ].filter((p): p is string => Boolean(p));
+
+  return candidates.find((p) => fs.existsSync(p));
+}
 
 export async function connectDatabase(): Promise<typeof mongoose> {
   if (mongoose.connection.readyState === 1) {
@@ -14,16 +26,25 @@ export async function connectDatabase(): Promise<typeof mongoose> {
   }
 
   connectPromise = (async () => {
-    let uri = env.mongoUri;
+    // In test mode, always isolate onto an ephemeral replica set unless TEST_MONGODB_URI is explicitly provided
+    let uri =
+      env.nodeEnv === 'test'
+        ? process.env.TEST_MONGODB_URI?.trim() || undefined
+        : env.mongoUri;
 
     if (!uri) {
-      if (env.nodeEnv === 'production') {
-        throw new Error('MONGODB_URI is required in production.');
+      if (env.nodeEnv === 'production' && process.env.ALLOW_EMBEDDED_MONGO !== 'true') {
+        throw new Error(
+          'MONGODB_URI environment variable is required in production (add your MongoDB Atlas / replica set connection string in your hosting environment settings).'
+        );
       }
-      logger.info('MONGODB_URI not set; starting embedded MongoMemoryReplSet for local dev/test');
+      logger.info('Starting embedded MongoMemoryReplSet', { nodeEnv: env.nodeEnv });
       const { MongoMemoryReplSet } = await import('mongodb-memory-server');
+      const systemBinary = findCachedMongodBinary();
       const replSet = await MongoMemoryReplSet.create({
-        binary: { version: process.env.MONGOMS_VERSION || '5.0.26' },
+        binary: systemBinary
+          ? { systemBinary }
+          : { version: process.env.MONGOMS_VERSION || '5.0.26' },
         replSet: { count: 1, storageEngine: 'wiredTiger' },
       });
       memoryReplSet = replSet;

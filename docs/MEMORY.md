@@ -1,43 +1,40 @@
 # PROJECT MEMORY
 
 ## Current State
-- **Status:** Modular MERN backend implemented in `server/` (`server.ts` entrypoint); TypeScript lint (`tsc --noEmit`), Vite frontend build (`npm run build`), and 8 unit tests pass.
-- **Module:** Final integration test verification against embedded MongoDB 6.0.15 replica set + live server smoke check.
-- **Phase:** Phase 1 — MVP / Controlled Pilot (P0 + existing frontend P1 expenses/margin).
+- **Status:** Production-ready modular MERN backend complete in `server/`. All 19 unit & integration tests, `tsc --noEmit`, `vite build`, and live production smoke test pass.
+- **Module:** Complete (all MVP + existing P1 frontend modules implemented & verified).
+- **Phase:** Phase 1 — MVP / Controlled Pilot ready for Render deployment with MongoDB Atlas URI.
 
 ## Completed
-- `/docs` context system (`CONTEXT.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `DATABASE.md`, `DECISIONS.md`, `BUSINESS_RULES.md`, `SECURITY.md`, `ERROR_HANDLING.md`, `VALIDATION.md`, `TESTING.md`, `DEPLOYMENT.md`, `CHANGELOG.md`, `TODO.md`).
-- Core config (`env.ts`, `logger.ts`, `database.ts` with Mongoose + `MongoMemoryReplSet` fallback), constants, crypto/inventory/error utils.
-- All 19 Mongoose models + compound tenant/uniqueness indexes (`server/models/index.ts`).
-- Middlewares (`correlationId`, `rateLimit`, `auth`/`RBAC`/`requireVerifiedOrg`/`requireRxAuthorized`, `validateBody`/`validateQuery`, `errorHandler`).
-- Zod schemas (`server/validators/schemas.ts`) & private file validation/scan integration (`server/integrations/storage.ts`).
-- Domain services, controllers, and routes mounted on `/api` & `/api/v1` (`authService`, `publicService`, `storeInventoryService`, `storePosService`, `storeProcurementService`, `storeReportsStaffService`, `rxService`, `patientService`, `wholesalerService`, `adminService`, `alertTicketService`, `outboxService`).
-- Lease-based outbox worker (`server/jobs/outboxWorker.ts`) & Pune pilot seed loader (`server/seed/seedData.ts`).
-- Unit tests (`tests/unit/utils.test.ts`, `tests/unit/validators.test.ts`).
+- `/docs` context system + `MEMORY.md` + `README.md` + `.env.example`.
+- Modular backend in `server/` (`config`, `constants`, `models`, `repositories`, `services`, `controllers`, `routes`, `middlewares`, `validators`, `integrations`, `jobs`, `utils`, `seed`, `app.ts`, `server.ts`).
+- 19/19 Vitest unit + Supertest/MongoDB replica-set integration tests passing.
+- Render startup fix: `env.ts` generates ephemeral `SESSION_SECRET` with warning when unset in production; `database.ts` requires `MONGODB_URI` in production (or `ALLOW_EMBEDDED_MONGO=true`) and isolates `test` runs to embedded `MongoMemoryReplSet`.
 
 ## In Progress
-- Running full MongoDB replica-set integration suite (`tests/integration/*.test.ts`) and live Express server verification.
+- None (awaiting user setting `MONGODB_URI` and `SESSION_SECRET` in Render Dashboard).
 
 ## Important Decisions
-- Backend stays in `server/` (root `package.json` + `server.ts` Vite integration) per DEC-001.
-- Mongoose uses `MONGODB_URI` or `MongoMemoryReplSet` (`6.0.15`) in dev/test when `MONGODB_URI` is unset (DEC-002).
-- Mounted at both `/api` and `/api/v1`; errors include both `message` and `error` for untouched frontend compatibility (DEC-003).
-- HMAC-SHA256 Bearer tokens backed by MongoDB `sessions` collection for stateless scaling + immediate revocation (DEC-004).
+- Backend stays in `server/` with `server.ts` entrypoint (DEC-001).
+- Mongoose uses `MONGODB_URI` or `MongoMemoryReplSet` in dev/test (DEC-002).
+- Routes mounted at both `/api` and `/api/v1`; errors return `{ success: false, message, error, code, errors, correlationId }` (DEC-003).
+- HMAC-SHA256 Bearer tokens backed by MongoDB `sessions` collection (DEC-004).
+- Durable MongoDB `outbox_jobs` collection with lease claiming & retries (DEC-005).
 
 ## Important Constraints
-- Do not modify existing React frontend (`src/`).
-- No negative stock, no expired batch sale/release, no stock credit on wholesaler dispatch, `rxAuthorized` required for Rx queue/decision.
+- Keep existing React frontend (`src/`) untouched.
+- Enforce no negative stock, hard expiry gate, pharmacist `rxAuthorized` separation, and verified-receipt-only stock addition.
 
 ## Known Issues
-- Embedded MongoDB 6.0.15 binary download (`505 MB`) from `fastdl.mongodb.org` was in progress when previous turn restarted.
+- Render deployment requires `MONGODB_URI` (e.g. MongoDB Atlas) and `SESSION_SECRET` set in Render Dashboard Environment Variables.
 
 ## Next Actions
-- Ensure MongoDB 6.0.15 binary is cached, run `npm test`, verify live `server.ts` HTTP endpoints, and update `REQUIREMENTS.md`, `TODO.md`, `CHANGELOG.md`, `MEMORY.md`.
+- Push latest changes to GitHub and configure `MONGODB_URI` + `SESSION_SECRET` in Render.
 
 ## Important Files
 - `server.ts` & `server/app.ts` — App bootstrap & middleware pipeline.
-- `server/config/database.ts` — Mongoose connection + replica-set `withDbTransaction`.
-- `server/models/index.ts` — All Mongoose schemas and indexes.
+- `server/config/env.ts` & `server/config/database.ts` — Env validation, Mongoose connection, replica-set `withDbTransaction`.
+- `server/models/index.ts` — 19 Mongoose schemas & indexes.
 - `server/routes/index.ts` — Full `/api` + `/api/v1` route table.
 - `server/services/*` — Transactional business logic & tenant isolation.
 - `server/jobs/outboxWorker.ts` — Hold-expiry sweeper & durable outbox processor.
